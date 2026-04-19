@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>GC Sistema</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --green:#1a6b3a;--green-light:#2d9654;--green-bg:#e8f5ee;
+  --blue:#1a5fa8;--blue-bg:#e8f0fb;
+  --amber:#b06a00;--amber-bg:#fff3e0;
+  --red:#c0392b;--red-bg:#fdecea;
+  --purple:#5c35a8;--purple-bg:#f0eeff;
+  --gray:#73726c;--gray-bg:#f1efe8;
+  --text:#2c2c2a;--text-muted:#73726c;
+  --border:#e0ddd8;--bg:#f8f7f4;--white:#fff;
+  --radius:12px;--radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+/* HEADER */
+.header{background:var(--green);padding:12px 20px 0;position:sticky;top:0;z-index:100;}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.header-title{color:#fff;font-size:17px;font-weight:600;}
+.header-sub{color:rgba(255,255,255,0.7);font-size:11px;margin-top:1px;}
+.header-user{background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;}
+.top-nav{display:flex;overflow-x:auto;scrollbar-width:none;border-top:1px solid rgba(255,255,255,0.15);}
+.top-nav::-webkit-scrollbar{display:none;}
+.nav-item{flex:0 0 auto;display:flex;flex-direction:row;align-items:center;padding:10px 14px;cursor:pointer;gap:5px;border:none;background:none;border-bottom:3px solid transparent;white-space:nowrap;}
+.nav-item .nav-icon{font-size:15px;}
+.nav-item .nav-label{font-size:12px;color:rgba(255,255,255,0.7);}
+.nav-item.active{border-bottom:3px solid #fff;}
+.nav-item.active .nav-label{color:#fff;font-weight:600;}
+/* PAGES */
+.page{display:none;padding:16px 16px 30px;max-width:680px;margin:0 auto;}
+.page.active{display:block;}
+/* LOGIN */
+.login-page{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:32px 24px;}
+.login-logo{width:80px;height:80px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:24px;}
+.login-title{font-size:22px;font-weight:700;margin-bottom:6px;text-align:center;}
+.login-sub{font-size:14px;color:var(--text-muted);text-align:center;margin-bottom:32px;}
+.login-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:24px;width:100%;max-width:360px;}
+.form-label{font-size:13px;font-weight:500;margin-bottom:6px;display:block;}
+.form-input{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 14px;font-size:15px;color:var(--text);background:var(--bg);outline:none;transition:border-color 0.2s;font-family:inherit;}
+.form-input:focus{border-color:var(--green);}
+select.form-input{cursor:pointer;}
+textarea.form-input{min-height:80px;resize:vertical;}
+.btn-primary{width:100%;background:var(--green);color:#fff;border:none;border-radius:var(--radius-sm);padding:13px;font-size:15px;font-weight:600;cursor:pointer;margin-top:14px;}
+.btn-secondary{width:100%;background:none;color:var(--text-muted);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:14px;cursor:pointer;margin-top:8px;}
+.login-error{color:var(--red);font-size:13px;text-align:center;margin-top:10px;display:none;}
+/* CARDS */
+.card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:14px 16px;margin-bottom:10px;}
+.card-title{font-size:15px;font-weight:600;color:var(--text);}
+.card-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.card-body{font-size:14px;color:var(--text);line-height:1.5;margin-top:8px;}
+.card-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.btn-sm{background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 12px;font-size:12px;cursor:pointer;}
+.btn-green{color:var(--green);border-color:var(--green);}
+.btn-red{color:var(--red);border-color:var(--red);}
+.btn-blue{color:var(--blue);border-color:var(--blue);}
+.btn-amber{color:var(--amber);border-color:var(--amber);}
+/* BADGES */
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;}
+.badge-green{background:var(--green-bg);color:var(--green);}
+.badge-amber{background:var(--amber-bg);color:var(--amber);}
+.badge-red{background:var(--red-bg);color:var(--red);}
+.badge-blue{background:var(--blue-bg);color:var(--blue);}
+.badge-purple{background:var(--purple-bg);color:var(--purple);}
+.badge-gray{background:var(--gray-bg);color:var(--gray);}
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:20px;}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;}
+.stat-num{font-size:26px;font-weight:700;color:var(--green);}
+.stat-label{font-size:12px;color:var(--text-muted);margin-top:2px;}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:flex-end;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;max-height:92vh;overflow-y:auto;}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:18px;}
+.modal-close{float:right;background:var(--gray-bg);border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;}
+.form-group{margin-bottom:14px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+/* PAGE TITLES */
+.page-title{font-size:20px;font-weight:700;margin-bottom:4px;}
+.page-sub{font-size:13px;color:var(--text-muted);margin-bottom:18px;}
+.section-title{font-size:13px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin:20px 0 10px;}
+/* TAB BAR */
+.tab-bar{display:flex;background:var(--gray-bg);border-radius:var(--radius-sm);padding:3px;margin-bottom:16px;overflow-x:auto;}
+.tab-btn{flex:0 0 auto;padding:7px 14px;border:none;background:none;border-radius:6px;font-size:13px;cursor:pointer;color:var(--text-muted);font-weight:500;white-space:nowrap;}
+.tab-btn.active{background:var(--white);color:var(--green);font-weight:600;}
+.sub-page{display:none;}
+.sub-page.active{display:block;}
+/* REPORT FORM */
+.checklist-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border);}
+.checklist-item:last-child{border-bottom:none;}
+.checklist-label{flex:1;font-size:14px;}
+.check-toggle{display:flex;gap:8px;}
+.check-btn{padding:4px 14px;border-radius:20px;border:1px solid var(--border);font-size:12px;cursor:pointer;background:none;}
+.check-btn.yes{background:var(--green-bg);color:var(--green);border-color:var(--green);}
+.check-btn.no{background:var(--red-bg);color:var(--red);border-color:var(--red);}
+.member-check{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border);}
+.member-check:last-child{border-bottom:none;}
+.member-check-name{flex:1;font-size:14px;}
+.presence-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--border);font-size:16px;cursor:pointer;background:none;display:flex;align-items:center;justify-content:center;}
+.presence-btn.present{background:var(--green-bg);border-color:var(--green);}
+.presence-btn.absent{background:var(--red-bg);border-color:var(--red);}
+/* HIERARCHY TREE */
+.tree-node{margin-left:16px;border-left:2px solid var(--border);padding-left:12px;margin-top:6px;}
+.tree-root{margin-left:0;border-left:none;padding-left:0;}
+.tree-item{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
+.tree-item-info{flex:1;}
+.tree-item-name{font-size:13px;font-weight:600;}
+.tree-item-role{font-size:11px;color:var(--text-muted);}
+/* UTILS */
+.empty{text-align:center;padding:40px 20px;}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-text{color:var(--text-muted);font-size:14px;}
+.loading{text-align:center;padding:30px;color:var(--text-muted);font-size:14px;}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#2c2c2a;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+.fab{position:fixed;bottom:24px;right:20px;width:54px;height:54px;background:var(--green);border-radius:50%;border:none;color:#fff;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:99;box-shadow:0 2px 12px rgba(26,107,58,0.35);}
+.report-status{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+.alert-box{background:var(--amber-bg);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--amber);margin-bottom:12px;}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:13px;}
+.info-row:last-child{border-bottom:none;}
+.info-label{color:var(--text-muted);}
+.progress-bar{background:var(--border);border-radius:10px;height:8px;overflow:hidden;margin-top:4px;}
+.progress-fill{background:var(--green);height:100%;border-radius:10px;transition:width 0.3s;}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- LOGIN -->
+<div class="login-page" id="loginPage">
+  <div class="login-logo">🌱</div>
+  <h1 class="login-title">Sistema GC</h1>
+  <p class="login-sub">Grupos de Crescimento</p>
+  <div class="login-card">
+    <div class="form-group"><label class="form-label">Usuário</label><input class="form-input" id="loginUser" placeholder="Seu nome de usuário" autocomplete="username"></div>
+    <div class="form-group"><label class="form-label">Senha</label><input class="form-input" type="password" id="loginPass" placeholder="Sua senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn-primary" onclick="doLogin()">Entrar</button>
+    <p class="login-error" id="loginError">Usuário ou senha incorretos.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+  <div class="header">
+    <div class="header-top">
+      <div><div class="header-title">🌱 Sistema GC</div><div class="header-sub" id="headerSub">Carregando...</div></div>
+      <button class="header-user" onclick="doLogout()">Sair</button>
+    </div>
+    <nav class="top-nav" id="topNav"></nav>
+  </div>
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <p class="page-title" id="homeTitle">Olá! 👋</p>
+    <p class="page-sub" id="homeSub">Bem-vindo ao Sistema GC</p>
+    <div class="stats" id="homeStats"></div>
+    <div id="homeContent"></div>
+  </div>
+
+  <!-- MEU GC -->
+  <div class="page" id="page-gc">
+    <p class="page-title">Meu GC</p>
+    <p class="page-sub" id="gcName">—</p>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showSubTab('gc','membros',this)">Membros</button>
+      <button class="tab-btn" onclick="showSubTab('gc','relatorios',this)">Relatórios</button>
+      <button class="tab-btn" onclick="showSubTab('gc','multiplicacao',this)">Multiplicação</button>
+    </div>
+    <div class="sub-page active" id="gc-membros"><div class="loading">Carregando...</div></div>
+    <div class="sub-page" id="gc-relatorios"><div class="loading">Carregando...</div></div>
+    <div class="sub-page" id="gc-multiplicacao"><div class="loading">Carregando...</div></div>
+    <button class="fab" id="fabGc" style="display:none" onclick="openFabGc()">+</button>
+  </div>
+
+  <!-- REDE (supervisores/coordenadores) -->
+  <div class="page" id="page-rede">
+    <p class="page-title">Minha Rede</p>
+    <p class="page-sub">Líderes e células sob sua supervisão</p>
+    <div id="redeContent"><div class="loading">Carregando...</div></div>
+  </div>
+
+  <!-- RELATÓRIOS (supervisores aprovam) -->
+  <div class="page" id="page-relatorios">
+    <p class="page-title">Relatórios</p>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showSubTab('relatorios','pendentes',this)">Pendentes</button>
+      <button class="tab-btn" onclick="showSubTab('relatorios','aprovados',this)">Aprovados</button>
+      <button class="tab-btn" onclick="showSubTab('relatorios','todos',this)">Todos</button>
+    </div>
+    <div class="sub-page active" id="relatorios-pendentes"><div class="loading">Carregando...</div></div>
+    <div class="sub-page" id="relatorios-aprovados"><div class="loading">Carregando...</div></div>
+    <div class="sub-page" id="relatorios-todos"><div class="loading">Carregando...</div></div>
+  </div>
+
+  <!-- ADMIN (coordenador/pastor) -->
+  <div class="page" id="page-admin">
+    <p class="page-title">Administração</p>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showSubTab('admin','usuarios',this)">Usuários</button>
+      <button class="tab-btn" onclick="showSubTab('admin','gcs',this)">Todos os GCs</button>
+      <button class="tab-btn" onclick="showSubTab('admin','hierarquia',this)">Hierarquia</button>
+    </div>
+    <div class="sub-page active" id="admin-usuarios">
+      <button class="btn-primary" style="margin-bottom:16px;width:auto;padding:10px 20px" onclick="openModal('modalAddUser')">+ Cadastrar usuário</button>
+      <div id="adminUsuarios"><div class="loading">Carregando...</div></div>
+    </div>
+    <div class="sub-page" id="admin-gcs"><div id="adminGcs"><div class="loading">Carregando...</div></div></div>
+    <div class="sub-page" id="admin-hierarquia"><div id="adminHierarquia"><div class="loading">Carregando...</div></div></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modalAddUser"><div class="modal">
+  <button class="modal-close" onclick="closeModal('modalAddUser')">✕</button>
+  <p class="modal-title">Cadastrar usuário</p>
+  <div class="form-group"><label class="form-label">Nome completo</label><input class="form-input" id="uName" placeholder="Nome"></div>
+  <div class="form-group"><label class="form-label">Usuário (login)</label><input class="form-input" id="uUsername" placeholder="ex: joao.silva"></div>
+  <div class="form-group"><label class="form-label">Senha</label><input class="form-input" type="password" id="uPass" placeholder="Senha"></div>
+  <div class="form-group"><label class="form-label">Nível</label>
+    <select class="form-input" id="uRole">
+      <option value="lider_treinamento">Líder em treinamento</option>
+      <option value="lider">Líder</option>
+      <option value="supervisor_junior">Supervisor júnior</option>
+      <option value="supervisor">Supervisor</option>
+      <option value="coordenador_treinamento">Coordenador em treinamento</option>
+      <option value="coordenador">Coordenador</option>
+      <option value="coordenador_master">Coordenador Master</option>
+      <option value="pastor">Pastor Presidente</option>
+    </select>
+  </div>
+  <div class="form-group"><label class="form-label">Supervisor/Líder acima (usuário)</label><input class="form-input" id="uParent" placeholder="Usuário do superior (opcional)"></div>
+  <button class="btn-primary" onclick="addUser()">Cadastrar</button>
+  <button class="btn-secondary" onclick="closeModal('modalAddUser')">Cancelar</button>
+</div></div>
+
+<div class="modal-overlay" id="modalAddMember"><div class="modal">
+  <button class="modal-close" onclick="closeModal('modalAddMember')">✕</button>
+  <p class="modal-title">Adicionar membro ao GC</p>
+  <div class="form-group"><label class="form-label">Nome completo</label><input class="form-input" id="mName" placeholder="Nome do membro"></div>
+  <div class="form-group"><label class="form-label">Telefone (opcional)</label><input class="form-input" id="mPhone" placeholder="(00) 00000-0000"></div>
+  <div class="form-group"><label class="form-label">Observação</label><input class="form-input" id="mObs" placeholder="Ex: visitante, novo converso..."></div>
+  <button class="btn-primary" onclick="addMember()">Adicionar</button>
+  <button class="btn-secondary" onclick="closeModal('modalAddMember')">Cancelar</button>
+</div></div>
+
+<div class="modal-overlay" id="modalNewReport"><div class="modal">
+  <button class="modal-close" onclick="closeModal('modalNewReport')">✕</button>
+  <p class="modal-title">Relatório do encontro</p>
+  <div class="form-group"><label class="form-label">Data do encontro</label><input class="form-input" type="date" id="rDate"></div>
+
+  <div class="section-title" style="margin-top:16px">Presença dos membros</div>
+  <div id="presenceList"></div>
+
+  <div class="section-title" style="margin-top:16px">Números do encontro</div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Convidados</label><input class="form-input" type="number" id="rGuests" value="0" min="0"></div>
+    <div class="form-group"><label class="form-label">Crianças</label><input class="form-input" type="number" id="rKids" value="0" min="0"></div>
+  </div>
+
+  <div class="section-title" style="margin-top:4px">Oferta</div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Valor (R$)</label><input class="form-input" type="number" id="rOfferValue" value="0" step="0.01" min="0"></div>
+    <div class="form-group"><label class="form-label">Forma</label>
+      <select class="form-input" id="rOfferType">
+        <option value="dinheiro">Dinheiro</option>
+        <option value="pix">Pix</option>
+        <option value="cartao">Cartão</option>
+        <option value="misto">Misto</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:4px">Checklist do encontro</div>
+  <div id="checklistItems"></div>
+
+  <div class="form-group" style="margin-top:16px"><label class="form-label">Observações gerais</label><textarea class="form-input" id="rObs" placeholder="Algo a destacar sobre o encontro..."></textarea></div>
+
+  <button class="btn-primary" onclick="submitReport()">Enviar relatório</button>
+  <button class="btn-secondary" onclick="closeModal('modalNewReport')">Cancelar</button>
+</div></div>
+
+<div class="modal-overlay" id="modalViewReport"><div class="modal">
+  <button class="modal-close" onclick="closeModal('modalViewReport')">✕</button>
+  <p class="modal-title">Detalhes do relatório</p>
+  <div id="reportDetail"></div>
+  <div id="reportActions" style="margin-top:16px"></div>
+</div></div>
+
+<div class="modal-overlay" id="modalAddGC"><div class="modal">
+  <button class="modal-close" onclick="closeModal('modalAddGC')">✕</button>
+  <p class="modal-title">Novo GC (Multiplicação)</p>
+  <div class="form-group"><label class="form-label">Nome do GC</label><input class="form-input" id="gcNewName" placeholder="Ex: GC Dunamis"></div>
+  <div class="form-group"><label class="form-label">Dia do encontro</label>
+    <select class="form-input" id="gcDay">
+      <option>Segunda-feira</option><option>Terça-feira</option><option>Quarta-feira</option>
+      <option>Quinta-feira</option><option>Sexta-feira</option><option>Sábado</option><option>Domingo</option>
+    </select>
+  </div>
+  <div class="form-group"><label class="form-label">Endereço / local</label><input class="form-input" id="gcAddress" placeholder="Rua, número ou nome do local"></div>
+  <div class="form-group"><label class="form-label">Anfitrião da casa</label>
+    <select class="form-input" id="gcHostType" onchange="document.getElementById('gcHostNameGroup').style.display=this.value==='outro'?'block':'none'">
+      <option value="lider">Sou eu (líder do GC)</option>
+      <option value="outro">Outra pessoa</option>
+    </select>
+  </div>
+  <div class="form-group" id="gcHostNameGroup" style="display:none"><label class="form-label">Nome do anfitrião</label><input class="form-input" id="gcHostName" placeholder="Nome da pessoa que cede a casa"></div>
+  <div class="form-group"><label class="form-label">Observações</label><textarea class="form-input" id="gcObs" placeholder="Informações adicionais sobre o GC..."></textarea></div>
+  <button class="btn-primary" onclick="addGC()">Criar GC</button>
+  <button class="btn-secondary" onclick="closeModal('modalAddGC')">Cancelar</button>
+</div></div>
+
+<script>
+const SUPABASE_URL = 'https://iamarucbijsgzhnrexwk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_jj5XcpJ6QBKxlNHcGj-vOg_xH9Uv0iz';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const ROLES = {
+  pastor: 'Pastor Presidente',
+  coordenador_master: 'Coordenador Master',
+  coordenador: 'Coordenador',
+  coordenador_treinamento: 'Coordenador em treinamento',
+  supervisor: 'Supervisor',
+  supervisor_junior: 'Supervisor Júnior',
+  lider: 'Líder',
+  lider_treinamento: 'Líder em treinamento'
+};
+
+const ROLE_LEVEL = {
+  pastor: 8, coordenador_master: 7, coordenador: 6,
+  coordenador_treinamento: 5, supervisor: 4, supervisor_junior: 3,
+  lider: 2, lider_treinamento: 1
+};
+
+const CHECKLIST = [
+  {id:'oracao_inicial', label:'Oração inicial'},
+  {id:'quebra_gelo', label:'Quebra-gelo'},
+  {id:'louvor', label:'Louvor'},
+  {id:'palavra', label:'Palavra'},
+  {id:'oracao_final', label:'Oração final'}
+];
+
+let currentUser = null;
+let currentGC = null;
+let reportPresence = {};
+let reportChecklist = {};
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  if (!username || !pass) { err.style.display='block'; err.textContent='Preencha usuário e senha.'; return; }
+  const { data } = await sb.from('gc_users').select('*').eq('username', username).eq('password_hash', btoa(pass)).single();
+  if (!data) { err.style.display='block'; err.textContent='Usuário ou senha incorretos.'; return; }
+  currentUser = data;
+  sessionStorage.setItem('gc_user', JSON.stringify(data));
+  startApp();
+}
+
+function doLogout() {
+  currentUser = null; sessionStorage.removeItem('gc_user');
+  document.getElementById('app').style.display='none';
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+}
+
+function buildNav() {
+  const role = currentUser.role;
+  const level = ROLE_LEVEL[role] || 0;
+  const items = [
+    {id:'home', icon:'🏠', label:'Início'},
+  ];
+  if (level >= 2) items.push({id:'gc', icon:'🌱', label:'Meu GC'});
+  if (level >= 3) items.push({id:'rede', icon:'🔗', label:'Minha Rede'});
+  if (level >= 3) items.push({id:'relatorios', icon:'📋', label:'Relatórios'});
+  if (level >= 6) items.push({id:'admin', icon:'⚙️', label:'Admin'});
+
+  const nav = document.getElementById('topNav');
+  nav.innerHTML = items.map((it,i) => `
+    <button class="nav-item${i===0?' active':''}" onclick="showPage('${it.id}',this)">
+      <span class="nav-icon">${it.icon}</span>
+      <span class="nav-label">${it.label}</span>
+    </button>`).join('');
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el) el.classList.add('active');
+  const fab = document.getElementById('fabGc');
+  if(name==='gc') { fab.style.display='flex'; renderGC(); }
+  else { fab.style.display='none'; }
+  if(name==='home') renderHome();
+  else if(name==='rede') renderRede();
+  else if(name==='relatorios') renderRelatorios('pendentes');
+  else if(name==='admin') { renderAdminUsers(); renderAdminGCs(); renderHierarquia(); }
+}
+
+function showSubTab(page, tab, el) {
+  const prefix = page+'-';
+  document.querySelectorAll(`[id^="${prefix}"]`).forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll(`#page-${page} .tab-btn`).forEach(b=>b.classList.remove('active'));
+  document.getElementById(prefix+tab).classList.add('active');
+  if(el) el.classList.add('active');
+  const fab = document.getElementById('fabGc');
+  if (page === 'gc') {
+    fab.style.display = (tab === 'membros' || tab === 'relatorios') ? 'flex' : 'none';
+  }
+  if(page==='gc'&&tab==='membros') renderGCMembers();
+  if(page==='gc'&&tab==='relatorios') renderGCReports();
+  if(page==='gc'&&tab==='multiplicacao') renderMultiplication();
+  if(page==='relatorios'&&tab==='pendentes') renderRelatorios('pendentes');
+  if(page==='relatorios'&&tab==='aprovados') renderRelatorios('aprovados');
+  if(page==='relatorios'&&tab==='todos') renderRelatorios('todos');
+  if(page==='admin'&&tab==='usuarios') renderAdminUsers();
+  if(page==='admin'&&tab==='gcs') renderAdminGCs();
+  if(page==='admin'&&tab==='hierarquia') renderHierarquia();
+}
+
+async function startApp() {
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('headerSub').textContent = ROLES[currentUser.role] || currentUser.role;
+  buildNav();
+  await loadCurrentGC();
+  renderHome();
+}
+
+async function loadCurrentGC() {
+  if (ROLE_LEVEL[currentUser.role] >= 2) {
+    const { data } = await sb.from('gc_cells').select('*').eq('leader_id', currentUser.id).eq('active', true).order('created_at').limit(1).maybeSingle();
+    currentGC = data;
+    if (currentGC) document.getElementById('gcName').textContent = currentGC.name;
+  }
+}
+
+async function renderHome() {
+  const level = ROLE_LEVEL[currentUser.role] || 0;
+  document.getElementById('homeTitle').textContent = `Olá, ${currentUser.name.split(' ')[0]}! 👋`;
+  document.getElementById('homeSub').textContent = ROLES[currentUser.role];
+
+  const stats = document.getElementById('homeStats');
+  const content = document.getElementById('homeContent');
+
+  if (level >= 6) {
+    const [{ count: totalGcs }, { count: totalUsers }, { count: pendingRep }] = await Promise.all([
+      sb.from('gc_cells').select('*',{count:'exact',head:true}).eq('active',true),
+      sb.from('gc_users').select('*',{count:'exact',head:true}),
+      sb.from('gc_reports').select('*',{count:'exact',head:true}).eq('status','pending')
+    ]);
+    stats.innerHTML = `
+      <div class="stat-card"><div class="stat-num">${totalGcs||0}</div><div class="stat-label">GCs ativos</div></div>
+      <div class="stat-card"><div class="stat-num">${totalUsers||0}</div><div class="stat-label">Usuários</div></div>
+      <div class="stat-card"><div class="stat-num">${pendingRep||0}</div><div class="stat-label">Relatórios pendentes</div></div>`;
+  } else if (level >= 3) {
+    const myLeaders = await getMyLeaders();
+    const leaderIds = myLeaders.map(l=>l.id);
+    let gcIds = [];
+    if (leaderIds.length) {
+      const { data: gcs } = await sb.from('gc_cells').select('id').in('leader_id', leaderIds).eq('active',true);
+      gcIds = (gcs||[]).map(g=>g.id);
+    }
+    const pendingCount = gcIds.length ? (await sb.from('gc_reports').select('*',{count:'exact',head:true}).in('gc_id',gcIds).eq('status','pending')).count : 0;
+    stats.innerHTML = `
+      <div class="stat-card"><div class="stat-num">${myLeaders.length}</div><div class="stat-label">Líderes</div></div>
+      <div class="stat-card"><div class="stat-num">${gcIds.length}</div><div class="stat-label">GCs</div></div>
+      <div class="stat-card"><div class="stat-num">${pendingCount||0}</div><div class="stat-label">Aguardando aprovação</div></div>`;
+    if (pendingCount > 0) {
+      content.innerHTML = `<div class="alert-box">Você tem <strong>${pendingCount}</strong> relatório(s) aguardando sua aprovação.</div>`;
+    } else { content.innerHTML = ''; }
+  } else if (level >= 2 && currentGC) {
+    const { count: members } = await sb.from('gc_members').select('*',{count:'exact',head:true}).eq('gc_id',currentGC.id).eq('active',true);
+    const { count: reports } = await sb.from('gc_reports').select('*',{count:'exact',head:true}).eq('gc_id',currentGC.id);
+    const { count: pending } = await sb.from('gc_reports').select('*',{count:'exact',head:true}).eq('gc_id',currentGC.id).eq('status','pending');
+    stats.innerHTML = `
+      <div class="stat-card"><div class="stat-num">${members||0}</div><div class="stat-label">Membros</div></div>
+      <div class="stat-card"><div class="stat-num">${reports||0}</div><div class="stat-label">Relatórios</div></div>
+      <div class="stat-card"><div class="stat-num">${pending||0}</div><div class="stat-label">Aguardando</div></div>`;
+    content.innerHTML = `<div class="section-title">Meu GC</div>
+      <div class="card">
+        <div class="card-title">${currentGC.name}</div>
+        <div class="card-sub">${currentGC.day_of_week || ''} ${currentGC.address ? '· '+currentGC.address : ''}</div>
+      </div>`;
+  } else {
+    stats.innerHTML = '';
+    content.innerHTML = `<div class="card"><div class="card-title">Bem-vindo!</div><div class="card-body">Você ainda não tem um GC vinculado. Fale com seu supervisor.</div></div>`;
+  }
+}
+
+async function getMyLeaders() {
+  const level = ROLE_LEVEL[currentUser.role];
+  if (level < 3) return [];
+  const { data } = await sb.from('gc_users').select('*').eq('parent_id', currentUser.id).order('name');
+  return data || [];
+}
+
+async function renderGC() {
+  const level = ROLE_LEVEL[currentUser.role];
+  const fab = document.getElementById('fabGc');
+  fab.style.display = level >= 2 ? 'flex' : 'none';
+  if (!currentGC) {
+    document.getElementById('gc-membros').innerHTML = `
+      <div class="empty"><div class="empty-icon">🌱</div>
+      <div class="empty-text">Você ainda não tem um GC ativo.<br>
+      ${level >= 2 ? 'Vá em <strong>Multiplicação</strong> para criar seu GC.' : 'Fale com seu supervisor.'}</div></div>`;
+    return;
+  }
+  renderGCMembers();
+}
+
+async function renderGCMembers() {
+  const el = document.getElementById('gc-membros');
+  if (!currentGC) return;
+  el.innerHTML = '<div class="loading">Carregando...</div>';
+  const { data } = await sb.from('gc_members').select('*').eq('gc_id', currentGC.id).eq('active', true).order('name');
+  if (!data || !data.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">Nenhum membro cadastrado ainda.</div></div>`;
+    return;
+  }
+  el.innerHTML = data.map(m => `
+    <div class="card" style="display:flex;align-items:center;gap:12px">
+      <div style="width:38px;height:38px;border-radius:50%;background:var(--green-bg);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--green);flex-shrink:0">${m.name.slice(0,2).toUpperCase()}</div>
+      <div style="flex:1"><div class="card-title" style="font-size:14px">${m.name}</div>${m.phone?`<div class="card-sub">${m.phone}</div>`:''}${m.obs?`<div class="card-sub">${m.obs}</div>`:''}</div>
+      <button class="btn-sm btn-blue" onclick="openEditMember('${m.id}')">Editar</button>
+      <button class="btn-sm btn-red" onclick="removeMember('${m.id}')">Remover</button>
+    </div>`).join('');
+}
+
+async function renderGCReports() {
+  const el = document.getElementById('gc-relatorios');
+  if (!currentGC) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Você ainda não tem um GC ativo.</div></div>`;
+    return;
+  }
+  el.innerHTML = '<div class="loading">Carregando...</div>';
+  const { data } = await sb.from('gc_reports').select('*').eq('gc_id', currentGC.id).order('meeting_date', {ascending:false});
+  if (!data || !data.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Nenhum relatório enviado ainda.<br>Use o botão + para enviar.</div></div>`;
+    return;
+  }
+  el.innerHTML = data.map(r => `
+    <div class="card" style="cursor:pointer" onclick="viewReport('${r.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><div class="card-title">${formatDate(r.meeting_date)}</div>
+          <div class="card-sub">${r.members_present||0} presentes · ${r.guests||0} convidados · R$ ${(r.offer_value||0).toFixed(2)}</div>
+        </div>
+        <span class="badge ${r.status==='approved'?'badge-green':r.status==='pending'?'badge-amber':'badge-gray'}">${r.status==='approved'?'Aprovado':r.status==='pending'?'Pendente':'Rascunho'}</span>
+      </div>
+    </div>`).join('');
+}
+
+async function renderMultiplication() {
+  const el = document.getElementById('gc-multiplicacao');
+  el.innerHTML = '<div class="loading">Carregando...</div>';
+  const { data: gcs } = await sb.from('gc_cells').select('*').eq('leader_id', currentUser.id).eq('active',true).order('created_at');
+  const count = gcs ? gcs.length : 0;
+  const nextLevel = count >= 3 ? '✅ Você atingiu 3 GCs — elegível para Supervisor!' : `${count}/3 GCs para se tornar Supervisor`;
+  el.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Progresso de multiplicação</div>
+      <div class="card-sub" style="margin-top:4px">${nextLevel}</div>
+      <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" style="width:${Math.min(count/3*100,100)}%"></div></div>
+    </div>
+    <button class="btn-primary" style="margin-bottom:16px" onclick="openModal('modalAddGC')">+ Criar novo GC</button>
+    <div class="section-title">Seus GCs (${count})</div>
+    ${(gcs||[]).map(gc=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="card-title">${gc.name}</div>
+            <div class="card-sub">${gc.day_of_week||'—'}</div>
+            ${gc.address?`<div class="card-sub">📍 ${gc.address}</div>`:''}
+            ${gc.host_name?`<div class="card-sub">🏠 Anfitrião: ${gc.host_name}</div>`:''}
+          </div>
+        </div>
+        ${gc.obs?`<div class="card-body" style="margin-top:8px">${gc.obs}</div>`:''}
+      </div>`).join('')}
+    ${count===0?`<div class="empty"><div class="empty-icon">🌱</div><div class="empty-text">Nenhum GC criado ainda.<br>Crie seu primeiro GC acima!</div></div>`:''}`;
+}
+
+async function renderRede(parentId) {
+  const el = document.getElementById('redeContent');
+  el.innerHTML = '<div class="loading">Carregando...</div>';
+  const level = ROLE_LEVEL[currentUser.role];
+
+  let users = [];
+  if (parentId) {
+    const { data } = await sb.from('gc_users').select('*').eq('parent_id', parentId).order('name');
+    users = data || [];
+  } else {
+    users = await getMyLeaders();
+  }
+
+  if (!users.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🔗</div><div class="empty-text">Nenhum membro na rede ainda.</div></div>';
+    return;
+  }
+
+  let html = '';
+  if (parentId) {
+    html += `<button class="btn-sm btn-green" style="margin-bottom:12px" onclick="renderRede()">← Voltar</button>`;
+  }
+
+  for (const user of users) {
+    const userLevel = ROLE_LEVEL[user.role] || 0;
+    const { data: gcs } = await sb.from('gc_cells').select('*').eq('leader_id', user.id).eq('active',true);
+    const gcCount = gcs ? gcs.length : 0;
+    const { data: subUsers } = await sb.from('gc_users').select('id').eq('parent_id', user.id);
+    const hasChildren = subUsers && subUsers.length > 0;
+
+    html += `<div class="card" style="cursor:pointer" onclick="openRedeUser('${user.id}')">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:40px;height:40px;border-radius:50%;background:var(--green-bg);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--green);flex-shrink:0">${user.name.slice(0,2).toUpperCase()}</div>
+        <div style="flex:1">
+          <div class="card-title">${user.name}</div>
+          <div class="card-sub">${ROLES[user.role]||user.role} · @${user.username}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          ${gcCount>0?`<span class="badge badge-green">${gcCount} GC${gcCount!==1?'s':''}</span>`:''}
+          ${hasChildren?`<span style="font-size:18px;color:var(--green)">›</span>`:''}
+        </div>
+      </div>
+      ${(gcs||[]).map(gc=>`
+        <div style="margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:var(--radius-sm);font-size:13px;cursor:pointer" onclick="event.stopPropagation();openGCDetail('${gc.id}')">
+          <strong>${gc.name}</strong> · ${gc.day_of_week||'—'} ${gc.address?'· '+gc.address:''}
+          <span style="float:right;color:var(--green);font-size:12px">Ver GC ›</span>
+        </div>`).join('')}
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+async function openRedeUser(userId) {
+  const { data: user } = await sb.from('gc_users').select('*').eq('id', userId).single();
+  if (!user) return;
+  const userLevel = ROLE_LEVEL[user.role] || 0;
+  const { data: subUsers } = await sb.from('gc_users').select('id').eq('parent_id', userId);
+  if (subUsers && subUsers.length > 0) {
+    renderRede(userId);
+  } else {
+    const { data: gcs } = await sb.from('gc_cells').select('*').eq('leader_id', userId).eq('active',true);
+    if (gcs && gcs.length > 0) openGCDetail(gcs[0].id);
+  }
+}
+
+async function openGCDetail(gcId) {
+  const { data: gc } = await sb.from('gc_cells').select('*, gc_users(name, username, role)').eq('id', gcId).single();
+  if (!gc) return;
+  const { data: members } = await sb.from('gc_members').select('*').eq('gc_id', gcId).eq('active',true).order('name');
+  const { data: reports } = await sb.from('gc_reports').select('*').eq('gc_id', gcId).order('meeting_date',{ascending:false}).limit(5);
+
+  const membHtml = (members||[]).map(m=>`
+    <div class="info-row">
+      <span>${m.name}</span>
+      ${m.phone?`<span style="color:var(--text-muted);font-size:12px">${m.phone}</span>`:''}
+    </div>`).join('') || '<div style="color:var(--text-muted);font-size:13px">Nenhum membro cadastrado.</div>';
+
+  const repHtml = (reports||[]).map(r=>`
+    <div class="info-row" style="cursor:pointer" onclick="viewReport('${r.id}')">
+      <span>${formatDate(r.meeting_date)}</span>
+      <span class="badge ${r.status==='approved'?'badge-green':r.status==='pending'?'badge-amber':'badge-gray'}">${r.status==='approved'?'Aprovado':r.status==='pending'?'Pendente':'Recusado'}</span>
+    </div>`).join('') || '<div style="color:var(--text-muted);font-size:13px">Nenhum relatório ainda.</div>';
+
+  document.getElementById('reportDetail').innerHTML = `
+    <div class="section-title">Informações do GC</div>
+    <div class="info-row"><span class="info-label">Nome</span><strong>${gc.name}</strong></div>
+    <div class="info-row"><span class="info-label">Líder</span><strong>${gc.gc_users?.name||'—'}</strong></div>
+    <div class="info-row"><span class="info-label">Dia</span><strong>${gc.day_of_week||'—'}</strong></div>
+    <div class="info-row"><span class="info-label">Endereço</span><strong>${gc.address||'—'}</strong></div>
+    ${gc.host_name?`<div class="info-row"><span class="info-label">Anfitrião</span><strong>${gc.host_name}</strong></div>`:''}
+    ${gc.obs?`<div class="info-row"><span class="info-label">Observações</span><strong>${gc.obs}</strong></div>`:''}
+    <div class="section-title" style="margin-top:14px">Membros (${(members||[]).length})</div>
+    ${membHtml}
+    <div class="section-title" style="margin-top:14px">Últimos relatórios</div>
+    ${repHtml}`;
+  document.getElementById('reportActions').innerHTML = '';
+  openModal('modalViewReport');
+}
+
+async function renderRelatorios(filter) {
+  const elId = 'relatorios-'+filter;
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = '<div class="loading">Carregando...</div>';
+  const level = ROLE_LEVEL[currentUser.role];
+
+  let query = sb.from('gc_reports').select('*, gc_cells(name)').order('meeting_date', {ascending:false});
+  if (filter === 'pendentes') query = query.eq('status','pending');
+  else if (filter === 'aprovados') query = query.eq('status','approved');
+
+  if (level < 6) {
+    const leaders = await getMyLeaders();
+    const leaderIds = leaders.map(l=>l.id);
+    if (!leaderIds.length) { el.innerHTML = '<div class="empty"><div class="empty-text">Nenhum relatório encontrado.</div></div>'; return; }
+    const { data: gcs } = await sb.from('gc_cells').select('id').in('leader_id', leaderIds);
+    const gcIds = (gcs||[]).map(g=>g.id);
+    if (!gcIds.length) { el.innerHTML = '<div class="empty"><div class="empty-text">Nenhum relatório encontrado.</div></div>'; return; }
+    query = query.in('gc_id', gcIds);
+  }
+
+  const { data } = await query;
+  if (!data || !data.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Nenhum relatório encontrado.</div></div>'; return; }
+  el.innerHTML = data.map(r => `
+    <div class="card" style="cursor:pointer" onclick="viewReport('${r.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="card-title">${r.gc_cells?.name || '—'}</div>
+          <div class="card-sub">${formatDate(r.meeting_date)} · ${r.members_present||0} presentes · R$ ${(r.offer_value||0).toFixed(2)}</div>
+        </div>
+        <span class="badge ${r.status==='approved'?'badge-green':r.status==='pending'?'badge-amber':'badge-gray'}">${r.status==='approved'?'Aprovado':r.status==='pending'?'Pendente':'Rascunho'}</span>
+      </div>
+    </div>`).join('');
+}
+
+async function viewReport(id) {
+  const { data: r } = await sb.from('gc_reports').select('*, gc_cells(name, leader_id)').eq('id',id).single();
+  if (!r) return;
+  const checklist = r.checklist || {};
+  const presence = r.presence || {};
+  const { data: members } = await sb.from('gc_members').select('*').eq('gc_id', r.gc_id);
+
+  let checkHtml = CHECKLIST.map(c => `
+    <div class="info-row">
+      <span class="info-label">${c.label}</span>
+      <span class="badge ${checklist[c.id]?'badge-green':'badge-red'}">${checklist[c.id]?'Feito':'Não feito'}</span>
+    </div>`).join('');
+
+  let presHtml = (members||[]).map(m => `
+    <div class="info-row">
+      <span class="info-label">${m.name}</span>
+      <span class="badge ${presence[m.id]?'badge-green':'badge-red'}">${presence[m.id]?'Presente':'Ausente'}</span>
+    </div>`).join('');
+
+  document.getElementById('reportDetail').innerHTML = `
+    <div class="info-row"><span class="info-label">GC</span><strong>${r.gc_cells?.name||'—'}</strong></div>
+    <div class="info-row"><span class="info-label">Data</span><strong>${formatDate(r.meeting_date)}</strong></div>
+    <div class="info-row"><span class="info-label">Status</span><span class="badge ${r.status==='approved'?'badge-green':'badge-amber'}">${r.status==='approved'?'Aprovado':'Pendente'}</span></div>
+    <div class="section-title" style="margin-top:12px">Números</div>
+    <div class="info-row"><span class="info-label">Membros presentes</span><strong>${r.members_present||0}</strong></div>
+    <div class="info-row"><span class="info-label">Convidados</span><strong>${r.guests||0}</strong></div>
+    <div class="info-row"><span class="info-label">Crianças</span><strong>${r.kids||0}</strong></div>
+    <div class="info-row"><span class="info-label">Oferta</span><strong>R$ ${(r.offer_value||0).toFixed(2)} (${r.offer_type||'—'})</strong></div>
+    <div class="section-title" style="margin-top:12px">Presença</div>${presHtml}
+    <div class="section-title" style="margin-top:12px">Checklist</div>${checkHtml}
+    ${r.obs?`<div class="section-title" style="margin-top:12px">Observações</div><div class="card-body">${r.obs}</div>`:''}
+    ${r.reject_reason?`<div class="section-title" style="margin-top:12px;color:var(--red)">Motivo da recusa</div><div style="color:var(--red);font-size:13px">${r.reject_reason}</div>`:''}`;
+
+  const actEl = document.getElementById('reportActions');
+  const level = ROLE_LEVEL[currentUser.role];
+  if (level >= 3 && r.status === 'pending') {
+    actEl.innerHTML = `
+      <button class="btn-primary" style="background:var(--green)" onclick="approveReport('${id}')">Aprovar relatório</button>
+      <button class="btn-secondary" style="color:var(--red);border-color:var(--red);margin-top:8px" onclick="rejectReport('${id}')">Recusar / pedir revisão</button>`;
+  } else { actEl.innerHTML = ''; }
+  openModal('modalViewReport');
+}
+
+async function approveReport(id) {
+  await sb.from('gc_reports').update({status:'approved', approved_by: currentUser.id, approved_at: new Date().toISOString()}).eq('id',id);
+  closeModal('modalViewReport');
+  toast('Relatório aprovado! ✅');
+  renderRelatorios('pendentes');
+  renderHome();
+}
+
+async function rejectReport(id) {
+  const reason = prompt('Motivo da recusa / o que precisa ser corrigido:');
+  if (!reason) return;
+  await sb.from('gc_reports').update({status:'rejected', reject_reason: reason}).eq('id',id);
+  closeModal('modalViewReport');
+  toast('Relatório recusado.');
+  renderRelatorios('pendentes');
+}
+
+async function openFabGc() {
+  const activeSub = document.querySelector('#page-gc .sub-page.active')?.id;
+  if (activeSub === 'gc-membros' && currentGC) openModal('modalAddMember');
+  else if (activeSub === 'gc-relatorios' && currentGC) await openNewReport();
+}
+
+async function openNewReport() {
+  if (!currentGC) return;
+  document.getElementById('rDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('rGuests').value = 0;
+  document.getElementById('rKids').value = 0;
+  document.getElementById('rOfferValue').value = 0;
+  document.getElementById('rObs').value = '';
+  reportPresence = {}; reportChecklist = {};
+
+  const { data: members } = await sb.from('gc_members').select('*').eq('gc_id', currentGC.id).eq('active',true).order('name');
+  const pList = document.getElementById('presenceList');
+  if (!members || !members.length) {
+    pList.innerHTML = '<div style="font-size:13px;color:var(--text-muted);padding:8px 0">Nenhum membro cadastrado. Adicione membros primeiro.</div>';
+  } else {
+    pList.innerHTML = members.map(m => `
+      <div class="member-check">
+        <span class="member-check-name">${m.name}</span>
+        <button class="presence-btn" id="pres-${m.id}" onclick="togglePresence('${m.id}')">—</button>
+      </div>`).join('');
+  }
+
+  const cList = document.getElementById('checklistItems');
+  cList.innerHTML = CHECKLIST.map(c => `
+    <div class="checklist-item">
+      <span class="checklist-label">${c.label}</span>
+      <div class="check-toggle">
+        <button class="check-btn" id="chk-yes-${c.id}" onclick="setChecklist('${c.id}',true)">Sim</button>
+        <button class="check-btn" id="chk-no-${c.id}" onclick="setChecklist('${c.id}',false)">Não</button>
+      </div>
+    </div>`).join('');
+  openModal('modalNewReport');
+}
+
+function togglePresence(memberId) {
+  reportPresence[memberId] = !reportPresence[memberId];
+  const btn = document.getElementById('pres-'+memberId);
+  btn.textContent = reportPresence[memberId] ? '✓' : '✗';
+  btn.className = 'presence-btn ' + (reportPresence[memberId] ? 'present' : 'absent');
+}
+
+function setChecklist(itemId, value) {
+  reportChecklist[itemId] = value;
+  document.getElementById('chk-yes-'+itemId).className = 'check-btn' + (value ? ' yes' : '');
+  document.getElementById('chk-no-'+itemId).className = 'check-btn' + (!value ? ' no' : '');
+}
+
+async function submitReport() {
+  if (!currentGC) return;
+  const date = document.getElementById('rDate').value;
+  if (!date) return alert('Selecione a data do encontro.');
+  const membersPresent = Object.values(reportPresence).filter(Boolean).length;
+  const report = {
+    gc_id: currentGC.id,
+    leader_id: currentUser.id,
+    meeting_date: date,
+    members_present: membersPresent,
+    guests: parseInt(document.getElementById('rGuests').value) || 0,
+    kids: parseInt(document.getElementById('rKids').value) || 0,
+    offer_value: parseFloat(document.getElementById('rOfferValue').value) || 0,
+    offer_type: document.getElementById('rOfferType').value,
+    presence: reportPresence,
+    checklist: reportChecklist,
+    obs: document.getElementById('rObs').value.trim(),
+    status: 'pending'
+  };
+  const { error } = await sb.from('gc_reports').insert(report);
+  if (error) return alert('Erro ao salvar: ' + error.message);
+  closeModal('modalNewReport');
+  toast('Relatório enviado! Aguardando aprovação. 📋');
+  renderGCReports();
+  renderHome();
+}
+
+async function addMember() {
+  if (!currentGC) return;
+  const name = document.getElementById('mName').value.trim();
+  if (!name) return alert('Digite o nome.');
+  await sb.from('gc_members').insert({gc_id: currentGC.id, name, phone: document.getElementById('mPhone').value.trim(), obs: document.getElementById('mObs').value.trim(), active: true});
+  document.getElementById('mName').value=''; document.getElementById('mPhone').value=''; document.getElementById('mObs').value='';
+  closeModal('modalAddMember');
+  toast('Membro adicionado!');
+  renderGCMembers();
+  renderHome();
+}
+
+async function removeMember(id) {
+  if (!confirm('Remover membro?')) return;
+  await sb.from('gc_members').update({active:false}).eq('id',id);
+  toast('Removido.');
+  renderGCMembers();
+}
+
+async function addGC() {
+  const name = document.getElementById('gcNewName').value.trim();
+  if (!name) return alert('Digite o nome do GC.');
+  const hostType = document.getElementById('gcHostType').value;
+  const hostName = hostType === 'outro' ? document.getElementById('gcHostName').value.trim() : currentUser.name;
+  await sb.from('gc_cells').insert({
+    name, leader_id: currentUser.id,
+    day_of_week: document.getElementById('gcDay').value,
+    address: document.getElementById('gcAddress').value.trim(),
+    host_name: hostName,
+    obs: document.getElementById('gcObs').value.trim(),
+    active: true
+  });
+  document.getElementById('gcNewName').value=''; document.getElementById('gcAddress').value=''; document.getElementById('gcObs').value='';
+  closeModal('modalAddGC');
+  toast('GC criado! 🌱');
+  renderMultiplication();
+  loadCurrentGC();
+}
+
+async function addUser() {
+  const name = document.getElementById('uName').value.trim();
+  const username = document.getElementById('uUsername').value.trim().toLowerCase();
+  const pass = document.getElementById('uPass').value;
+  const role = document.getElementById('uRole').value;
+  const parentUsername = document.getElementById('uParent').value.trim().toLowerCase();
+  if (!name||!username||!pass) return alert('Preencha nome, usuário e senha.');
+  let parent_id = currentUser.id;
+  if (parentUsername) {
+    const { data: parent } = await sb.from('gc_users').select('id').eq('username',parentUsername).single();
+    if (parent) parent_id = parent.id;
+  }
+  const { error } = await sb.from('gc_users').insert({name, username, password_hash: btoa(pass), role, parent_id});
+  if (error) return alert('Erro: ' + (error.message.includes('unique') ? 'Esse nome de usuário já existe.' : error.message));
+  document.getElementById('uName').value=''; document.getElementById('uUsername').value=''; document.getElementById('uPass').value=''; document.getElementById('uParent').value='';
+  closeModal('modalAddUser');
+  toast('Usuário cadastrado! Login: '+username);
+  renderAdminUsers();
+}
+
+let editingUserId = null;
+let editingMemberId = null;
+
+async function openEditUser(id) {
+  editingUserId = id;
+  const { data } = await sb.from('gc_users').select('*').eq('id',id).single();
+  if (!data) return;
+  document.getElementById('editUName').value = data.name;
+  document.getElementById('editUUsername').value = data.username;
+  document.getElementById('editUPass').value = '';
+  document.getElementById('editURole').value = data.role;
+  openModal('modalEditUser');
+}
+
+async function saveEditUser() {
+  const name = document.getElementById('editUName').value.trim();
+  const username = document.getElementById('editUUsername').value.trim().toLowerCase();
+  const pass = document.getElementById('editUPass').value;
+  const role = document.getElementById('editURole').value;
+  if (!name||!username) return alert('Preencha nome e usuário.');
+  const upd = {name, username, role};
+  if (pass) upd.password_hash = btoa(pass);
+  const { error } = await sb.from('gc_users').update(upd).eq('id', editingUserId);
+  if (error) return alert('Erro: ' + error.message);
+  closeModal('modalEditUser');
+  toast('Usuário atualizado!');
+  renderAdminUsers();
+}
+
+async function openEditMember(id) {
+  editingMemberId = id;
+  const { data } = await sb.from('gc_members').select('*').eq('id',id).single();
+  if (!data) return;
+  document.getElementById('editMName').value = data.name;
+  document.getElementById('editMPhone').value = data.phone || '';
+  document.getElementById('editMObs').value = data.obs || '';
+  openModal('modalEditMember');
+}
+
+async function saveEditMember() {
+  const name = document.getElementById('editMName').value.trim();
+  const phone = document.getElementById('editMPhone').value.trim();
+  const obs = document.getElementById('editMObs').value.trim();
+  if (!name) return alert('Digite o nome.');
+  await sb.from('gc_members').update({name, phone, obs}).eq('id', editingMemberId);
+  closeModal('modalEditMember');
+  toast('Membro atualizado!');
+  renderGCMembers();
+}
+
+async function renderAdminUsers() {
+  const el = document.getElementById('adminUsuarios');
+  const level = ROLE_LEVEL[currentUser.role];
+  let query = sb.from('gc_users').select('*').order('role').order('name');
+  if (level < 7) query = query.eq('parent_id', currentUser.id);
+  const { data } = await query;
+  el.innerHTML = (data||[]).map(u => `
+    <div class="card" style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:50%;background:var(--green-bg);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--green);flex-shrink:0">${u.name.slice(0,2).toUpperCase()}</div>
+      <div style="flex:1">
+        <div class="card-title" style="font-size:14px">${u.name}</div>
+        <div class="card-sub">@${u.username} · ${ROLES[u.role]||u.role}</div>
+      </div>
+      <button class="btn-sm btn-blue" onclick="openEditUser('${u.id}')">Editar</button>
+      <button class="btn-sm btn-red" onclick="removeUser('${u.id}')">Remover</button>
+    </div>`).join('') || '<div class="empty"><div class="empty-text">Nenhum usuário cadastrado abaixo de você.</div></div>';
+}
+
+async function removeUser(id) {
+  if (id === currentUser.id) return alert('Você não pode remover a si mesmo.');
+  if (!confirm('Remover este usuário?')) return;
+  await sb.from('gc_users').delete().eq('id',id);
+  toast('Removido.');
+  renderAdminUsers();
+}
+
+async function renderAdminGCs() {
+  const el = document.getElementById('adminGcs');
+  if (!el) return;
+  const { data } = await sb.from('gc_cells').select('*, gc_users(name)').eq('active',true).order('name');
+  el.innerHTML = (data||[]).map(gc => `
+    <div class="card">
+      <div class="card-title">${gc.name}</div>
+      <div class="card-sub">Líder: ${gc.gc_users?.name||'—'} · ${gc.day_of_week||'—'}</div>
+      ${gc.address?`<div class="card-sub">${gc.address}</div>`:''}
+    </div>`).join('');
+}
+
+async function renderHierarquia() {
+  const el = document.getElementById('adminHierarquia');
+  if (!el) return;
+  const { data: users } = await sb.from('gc_users').select('*').order('role').order('name');
+  if (!users) return;
+  const topLevel = users.filter(u => !u.parent_id || u.role === 'pastor' || u.role === 'coordenador_master');
+  function buildTree(userId, depth=0) {
+    const children = users.filter(u => u.parent_id === userId);
+    const user = users.find(u => u.id === userId);
+    if (!user) return '';
+    const color = ROLE_LEVEL[user.role] >= 6 ? 'badge-purple' : ROLE_LEVEL[user.role] >= 4 ? 'badge-blue' : ROLE_LEVEL[user.role] >= 2 ? 'badge-green' : 'badge-gray';
+    return `
+      <div style="margin-left:${depth*16}px;margin-bottom:6px">
+        <div class="tree-item">
+          <div class="tree-item-info">
+            <div class="tree-item-name">${user.name}</div>
+            <div class="tree-item-role">@${user.username}</div>
+          </div>
+          <span class="badge ${color}">${ROLES[user.role]||user.role}</span>
+        </div>
+        ${children.map(c => buildTree(c.id, depth+1)).join('')}
+      </div>`;
+  }
+  el.innerHTML = topLevel.map(u => buildTree(u.id)).join('');
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); });
+});
+
+const saved = sessionStorage.getItem('gc_user');
+if (saved) { currentUser = JSON.parse(saved); startApp(); }
+</script>
+<div class="modal-overlay" id="modalEditUser"><div class="modal">
+  <button class="modal-close" onclick="closeModal('modalEditUser')">✕</button>
+  <p class="modal-title">Editar usuário</p>
+  <div class="form-group"><label class="form-label">Nome completo</label><input class="form-input" id="editUName"></div>
+  <div class="form-group"><label class="form-label">Usuário (login)</label><input class="form-input" id="editUUsername"></div>
+  <div class="form-group"><label class="form-label">Nova senha (deixe em branco para manter)</label><input class="form-input" type="password" id="editUPass" placeholder="Nova senha..."></div>
+  <div class="form-group"><label class="form-label">Nível</label>
+    <select class="form-input" id="editURole">
+      <option value="lider_treinamento">Líder em treinamento</option>
+      <option value="lider">Líder</option>
+      <option value="supervisor_junior">Supervisor júnior</option>
+      <option value="supervisor">Supervisor</option>
+      <option value="coordenador_treinamento">Coordenador em treinamento</option>
+      <option value="coordenador">Coordenador</option>
+      <option value="coordenador_master">Coordenador Master</option>
+      <option value="pastor">Pastor Presidente</option>
+    </select>
+  </div>
+  <button class="btn-primary" onclick="saveEditUser()">Salvar</button>
+  <button class="btn-secondary" onclick="closeModal('modalEditUser')">Cancelar</button>
+</div></div>
+
+<div class="modal-overlay" id="modalEditMember"><div class="modal">
+  <button class="modal-close" onclick="closeModal('modalEditMember')">✕</button>
+  <p class="modal-title">Editar membro</p>
+  <div class="form-group"><label class="form-label">Nome completo</label><input class="form-input" id="editMName"></div>
+  <div class="form-group"><label class="form-label">Telefone</label><input class="form-input" id="editMPhone" placeholder="(00) 00000-0000"></div>
+  <div class="form-group"><label class="form-label">Observação</label><input class="form-input" id="editMObs" placeholder="Ex: visitante, novo converso..."></div>
+  <button class="btn-primary" onclick="saveEditMember()">Salvar</button>
+  <button class="btn-secondary" onclick="closeModal('modalEditMember')">Cancelar</button>
+</div></div>
+
+</body>
+</html>
